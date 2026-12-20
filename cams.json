@@ -1,14 +1,6 @@
 {
- "updated": "2026-12-20T04:18:26.547Z",
- "live": {
-  "test": {
-   "he": "t",
-   "en": "t",
-   "title": "שידור ישיר מהכניסה הראשית היכל קבר רבי נחמן מברסלב באומן",
-   "video": "9UaPEWd2gpY",
-   "since": "2026-12-20T04:18:26.547Z"
-  }
- },
+ "updated": "2026-12-20T04:18:59.493Z",
+ "live": {},
  "links": {
   "meron": {
    "url": "https://lgb2026.koshernet.live/embed.html?event=MainEvent",
