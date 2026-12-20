@@ -1,0 +1,22 @@
+name: Find event livestream links
+on:
+  schedule:
+    - cron: "*/30 * * * *"   # every 30 minutes (GitHub may run it a little late)
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/cams.mjs
+      - name: Save if changed
+        run: |
+          git config user.name "Siyumapp"
+          git config user.email "noreply@siyumapp"
+          git add cams.json
+          git diff --cached --quiet || (git commit -m "Update event livestream links" && git push)
