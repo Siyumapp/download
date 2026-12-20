@@ -43,6 +43,9 @@ button{display:block;width:100%;font:inherit;font-size:18px;font-weight:600;padd
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm";
 const supabase = createClient("https://wzqamqzkbjylhmsrlwsv.supabase.co", "sb_publishable_EInUNwzpG1OWzoVHO2VpYw_iI2HKwo1", { auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true } });
 const $ = id => document.getElementById(id);
+// Clear this browser's copy of the sign-in (only on this page; it doesn't sign out on the server, which could
+// also cut off the connection just made)
+const forget = () => { try { Object.keys(localStorage).filter(k => k.startsWith("sb-")).forEach(k => localStorage.removeItem(k)); } catch (e) {} };
 const say = (t, bad) => { $("msg").innerHTML = ""; const p = document.createElement("p"); p.textContent = t; if (bad) p.className = "err"; $("msg").appendChild(p); $("msg").hidden = false; };
 // The request id arrives in the address; it's kept in this tab while Google sign-in goes away and comes back
 // to the plain page address (which is what Supabase allows as a return address).
@@ -65,7 +68,7 @@ async function start() {
   history.replaceState(null, "", location.pathname + "?authorization_id=" + encodeURIComponent(id));
   const { data, error } = await supabase.auth.oauth.getAuthorizationDetails(id);
   if (error) return say("This connection request has expired or isn't valid. Go back to your AI app and try connecting again.", true);
-  if (data.redirect_url && !data.authorization_id) { say("Connecting…"); return location.assign(data.redirect_url); }
+  if (data.redirect_url && !data.authorization_id) { say("Connecting…"); forget(); return location.assign(data.redirect_url); }
   // The name is whatever the AI app calls itself, so also show where it will send you back to
   let host = ""; try { host = new URL(data.redirect_uri).host; } catch (e) {}
   $("appname").textContent = (data.client && data.client.name) || "An AI app";
@@ -77,6 +80,7 @@ async function start() {
     const fn = ok ? supabase.auth.oauth.approveAuthorization : supabase.auth.oauth.denyAuthorization;
     const { data: d, error: e } = await fn.call(supabase.auth.oauth, id, { skipBrowserRedirect: true });
     if (e || !d || !d.redirect_url) return say("Something went wrong. Go back to your AI app and try again.", true);
+        forget();
     location.assign(d.redirect_url);
   };
   $("allow").onclick = () => decide(true);
