@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Siyum: connect your AI</title>
+<meta name="robots" content="noindex">
+<style>
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#F6F1E7;color:#1F2A44;display:flex;justify-content:center}
+main{max-width:460px;width:100%;padding:48px 24px;box-sizing:border-box}
+h1{font-family:Georgia,serif;font-size:34px;margin:0 0 4px}
+.he{font-size:20px;color:#8A6D2F;margin:0 0 24px}
+p{line-height:1.5}
+.card{background:#fff;border-radius:24px;padding:22px 20px;margin:8px 0 20px}
+.app{font-size:22px;font-weight:700;margin:0 0 6px}
+ul{padding-left:20px;line-height:1.6;margin:10px 0}
+button{display:block;width:100%;font:inherit;font-size:18px;font-weight:600;padding:15px;border-radius:28px;border:0;cursor:pointer;margin:10px 0}
+.yes{background:#1F2A44;color:#fff}
+.no{background:transparent;color:#1F2A44;border:1.5px solid #C9BFA9}
+.small{font-size:14px;color:#5A6378;text-align:center}
+.err{color:#9B2C2C}
+[hidden]{display:none}
+</style></head><body><main>
+<h1>Siyum</h1><p class="he">סיום</p>
+<div id="msg"><p>Loading…</p></div>
+
+<div id="signin" hidden>
+  <p>To connect an AI app to your Siyum learning, sign in with the same Google account you use in the app.</p>
+  <button class="yes" id="google">Sign in with Google</button>
+</div>
+
+<div id="ask" hidden>
+  <div class="card">
+    <p class="app" id="appname"></p>
+    <p style="margin:0">wants to <b>read</b> your Siyum learning:</p>
+    <ul><li>your streak and progress in each sefer</li><li>what you learned recently</li><li>your goals, birthdays and yahrzeits</li></ul>
+    <p style="margin:0">It can't change anything.</p>
+  </div>
+  <button class="yes" id="allow">Allow</button>
+  <button class="no" id="deny">Don't allow</button>
+  <p class="small">Signed in as <span id="who"></span> · <a href="#" id="other">Use another account</a></p>
+</div>
+
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm";
+const supabase = createClient("https://wzqamqzkbjylhmsrlwsv.supabase.co", "sb_publishable_EInUNwzpG1OWzoVHO2VpYw_iI2HKwo1", { auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true } });
+const $ = id => document.getElementById(id);
+const say = (t, bad) => { $("msg").innerHTML = ""; const p = document.createElement("p"); p.textContent = t; if (bad) p.className = "err"; $("msg").appendChild(p); $("msg").hidden = false; };
+const id = new URLSearchParams(location.search).get("authorization_id");
+
+async function start() {
+  if (!id) return say("This page opens by itself when you connect an AI app (like Claude or ChatGPT) to Siyum. In the Siyum app, go to Settings › Connect your AI to see how.");
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) {
+    $("msg").hidden = true; $("signin").hidden = false;
+    $("google").onclick = () => {
+      const back = location.origin + location.pathname + "?authorization_id=" + encodeURIComponent(id);
+      supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: back } });
+    };
+    return;
+  }
+  // Signed in: tidy the address (drop ?code=) and ask
+  history.replaceState(null, "", location.pathname + "?authorization_id=" + encodeURIComponent(id));
+  const { data, error } = await supabase.auth.oauth.getAuthorizationDetails(id);
+  if (error) return say("This connection request has expired or isn't valid. Go back to your AI app and try connecting again.", true);
+  if (data.redirect_url && !data.authorization_id) { say("Connecting…"); return location.assign(data.redirect_url); }
+  $("appname").textContent = (data.client && data.client.name) || "An AI app";
+  $("who").textContent = session.user.email || "";
+  $("msg").hidden = true; $("ask").hidden = false;
+  const decide = async ok => {
+    $("ask").hidden = true; say(ok ? "Connecting…" : "Cancelling…");
+    const fn = ok ? supabase.auth.oauth.approveAuthorization : supabase.auth.oauth.denyAuthorization;
+    const { data: d, error: e } = await fn.call(supabase.auth.oauth, id, { skipBrowserRedirect: true });
+    if (e || !d || !d.redirect_url) return say("Something went wrong. Go back to your AI app and try again.", true);
+    location.assign(d.redirect_url);
+  };
+  $("allow").onclick = () => decide(true);
+  $("deny").onclick = () => decide(false);
+  $("other").onclick = async ev => { ev.preventDefault(); await supabase.auth.signOut({ scope: "local" }); location.reload(); };
+}
+start().catch(() => say("Something went wrong. Go back to your AI app and try again.", true));
+</script>
+</main></body></html>
