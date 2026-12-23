@@ -1,0 +1,15 @@
+# Keeps the old download link working: copies the newest app from Siyumapp/siyum (where the code is) to this page.
+name: Copy newest release
+on: { workflow_dispatch: {} }
+permissions: { contents: write }
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - run: |
+          set -euo pipefail
+          T=$(gh release view -R Siyumapp/siyum --json tagName --jq .tagName)
+          gh release download "$T" -R Siyumapp/siyum -p Siyum.apk
+          gh release create "$T" Siyum.apk -R "$GITHUB_REPOSITORY" --latest --title "Siyum ${T#v}" --notes "The same file as https://github.com/Siyumapp/siyum/releases/tag/$T, where the source code is."

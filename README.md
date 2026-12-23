@@ -2,7 +2,7 @@
 
 A Torah-learning tracker: Daf Yomi and other daily programs, goals, streaks, a siddur, zmanim and a Jewish calendar.
 
-## [Download Siyum for Android](https://github.com/Siyumapp/download/releases/latest/download/Siyum.apk)
+## [Download Siyum for Android](https://github.com/Siyumapp/siyum/releases/latest/download/Siyum.apk)
 
 This link always gives the newest version.
 
@@ -14,3 +14,5 @@ This link always gives the newest version.
 5. Tap **Install** (or **Update** if you already have Siyum). If "Play Protect" warns you, tap **More details**, then **Install anyway**. It shows this for any app that isn't from the Play Store.
 
 Updates after that arrive by themselves when you open the app.
+
+Siyum is open source: [see the code](https://github.com/Siyumapp/siyum).
